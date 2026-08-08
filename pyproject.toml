@@ -1,0 +1,14 @@
+[project]
+name = "steamdeck-mini"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=12.3.0",
+    "pyobjc-framework-quartz>=12.2.1",
+    "streamdeck>=0.9.8",
+]
+
+[tool.uv.sources]
+streamdeck = { git = "https://github.com/abcminiuser/python-elgato-streamdeck", rev = "a3fd03c199dbce714736945805deb5b73df7d684" }
