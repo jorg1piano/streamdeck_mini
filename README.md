@@ -104,8 +104,28 @@ and paste. It is not held down. The key is also the status light — deep red
 API is working, dark **error** for a few seconds when something failed. The
 reason is printed to the terminal.
 
-Presses during transcription are ignored rather than queued, so a double-tap
-cannot start a second recording on top of the first.
+**The key lights up on the press, not when the microphone opens.** Opening takes
+about a second — the start cue has to finish before the mute lands, and the mute
+is two `osascript` round trips at ~130 ms each before PortAudio even starts — and
+a key that stays dark through all of that reads as a dropped press. Rendering and
+pushing the image is ~1 ms, so the paint goes first and the slow work follows.
+
+**You can start the next recording while the last one is still transcribing.**
+Stopping only hands the clip to a background worker, so the key goes straight
+back to being pressable — keep talking in bursts and the transcripts catch up
+behind you. While a recording is live the key reads **REC** even if clips are
+still queued; the terminal reports the queue depth.
+
+Queued clips are transcribed by a single worker, one at a time. Parallel uploads
+would not help: text has to arrive in the order you dictated it, so a quick clip
+would wait on a slow earlier one either way, and one worker also keeps two
+pastes from fighting over the clipboard. Consecutive pastes are spaced a second
+apart for that reason (see `RESTORE_DELAY` in `paste.py`).
+
+The only window where a press is ignored is the few milliseconds spent closing
+the microphone, which has to be released before it can be reopened. Quitting
+waits up to 15 seconds for transcripts still in flight rather than throwing away
+words you have already said.
 
 ## Configuration
 
@@ -157,6 +177,13 @@ focused control" API, so the text is put on the clipboard and Cmd-V is
 synthesised. Your previous clipboard *text* is put back a second later, unless
 something else claimed the clipboard meanwhile. If you had an image or a file on
 the clipboard it cannot be restored, so the transcript is left there instead.
+
+**Three audio cues mark the round trip** (`cues.py`): a *Bottle* when recording
+starts, a *Pop* when it stops, and a near-inaudible *Purr* once the text has
+been pasted. The start cue plays to completion *before* the mute, because a mute
+silences audio that is already playing and because a cue that fires after the
+stream opens is a cue you can hear in your own transcript. That is where the
+half-second between press and recording comes from.
 
 **The microphone opens on press, not at startup**, so the orange recording
 indicator is only lit while you are actually recording. The cost is that the
